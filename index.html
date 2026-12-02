@@ -5649,7 +5649,9 @@ html.dc-player-full-open,body.dc-player-full-open{overflow:hidden!important;over
 #pcPublicView .pc-feature{padding:0;margin:0}
 #pcPublicView .pc-feature-empty{padding:13px 14px}
 #pcPublicView .pc-feature-overline{color:#c3a1f0;font-size:10px;font-weight:900;letter-spacing:.055em;text-transform:uppercase}
-#pcPublicView .pc-feature-empty p{color:#abb6c8;font-size:12px;line-height:1.42;margin:6px 0 0}
+#pcPublicView .pc-feature-empty p{color:#abb6c8;font-size:12px;line-height:1.42;margin:9px 0 0;text-align:center}
+#pcPublicView .pc-feature-v748-empty{text-align:center;padding:14px!important}
+#pcPublicView .pc-v748-placeholder{display:block;width:100%;max-height:225px;object-fit:contain;box-sizing:border-box;margin:12px auto 0;border-radius:11px;background:#0b101a;border:1px solid rgba(144,95,210,.3)}
 #pcPublicView .pc-feature-heading{padding:11px 13px 9px;border-bottom:1px solid rgba(255,255,255,.07);background:linear-gradient(120deg,#202b3c,#151c2b)}
 #pcPublicView .pc-feature h2{font-size:18px;line-height:1.15;letter-spacing:-.015em;font-weight:900;margin:4px 0 3px;color:#f5f5fa}
 #pcPublicView .pc-muted{color:#aeb9c9;font-size:11.5px;line-height:1.4}
@@ -7497,7 +7499,7 @@ body.game-live #publicGameDayCard .gameday-pp-slot{height:25px;margin:0 0 4px;di
       <label>What's your favorite moment from the Dump &amp; Chase Podcast? <span>*</span><textarea name="favorite_podcast_moment" rows="3" maxlength="4000" required></textarea></label>
       <label>Upload a photo of yourself (optional, JPG, PNG or WebP, up to 5 MB; on iPhone choose a compatible format if HEIC is selected)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <label class="pc-consent"><input type="checkbox" name="adult_confirmed" required><span>I confirm that I am at least 18 years old.</span></label>
-      <label class="pc-consent"><input type="checkbox" name="consent_confirmed" required><span>I understand that, if selected, my name, submitted answers, seating section (if provided), and approved photo may be published in the Dump &amp; Chase Podcast app as part of Phan of the Week.</span></label>
+      <label class="pc-consent"><input type="checkbox" name="consent_confirmed" required><span>I understand that, if selected, my name, submitted answers, seating section (if provided), and approved photo may be published in the Dump &amp; Chase Podcast app and on social media channels as part of Phan of the Week.</span></label>
       <div class="pc-honeypot" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
       <div id="pcSubmissionFeedback" role="status" aria-live="polite"></div>
       <button id="pcSubmitNomination" type="submit" class="pc-primary">SEND MY STORY</button>
@@ -8827,6 +8829,19 @@ function resultClass(result){
 function resultLabel(result){
   return ({W:'W',L:'L',OTL:'OTL',SOL:'SOL'})[result]||result;
 }
+// V745: one final-score formatter shared by every result surface.
+// The schedule status is authoritative when a completed-results detail is absent.
+function dc744FinalSuffix(result,schedule){
+  var detail=String(result&&result.resultDetail||'').toUpperCase();
+  var status=String(schedule&&schedule.status||'').toUpperCase();
+  var code=String(result&&result.result||'').toUpperCase();
+  if(/(?:^|[^A-Z])SO(?:$|[^A-Z])/.test(detail)||status==='FINAL-SO'||code==='SOL')return ' (SO)';
+  if(/(?:^|[^A-Z])OT(?:$|[^A-Z])/.test(detail)||status==='FINAL-OT'||code==='OTL')return ' (OT)';
+  return '';
+}
+function dc744FinalScore(a,b,result,schedule){
+  return String(a??'—')+'–'+String(b??'—')+dc744FinalSuffix(result,schedule);
+}
 
 // v518: Recent Results helpers must exist before any early renderRecentResults() call.
 function dcBoxScoreKeyFromDateOpponent(dateValue,opponent){
@@ -8905,7 +8920,7 @@ function renderRecentResults(){
         const tagHtml=eventLabel?'<span class="gc-series-event-pill '+(eventLabel.toUpperCase()==='PRESEASON'?'preseason':'')+'">'+escapeHtml(eventLabel)+'</span>':'';
         const scheduleGame=scheduleMatch?[dcScheduleKeyFromRow(scheduleMatch),scheduleMatch.opponent,scheduleMatch.location||'',scheduleMatch.time_label||'TBD']:null;
         const boxUrl=(g.boxScoreUrl?String(g.boxScoreUrl).trim():'')||(scheduleMatch&&scheduleMatch.box_score_url?String(scheduleMatch.box_score_url).trim():'')||(scheduleGame?autoBoxScoreUrlForGame(scheduleGame):'')||dcKnownBoxScoreUrl(g.date,g.opponent);
-        const inner='<div class="gc-series-date">'+dateHtml+'</div><div class="gc-series-place"><div class="v306-game-opponent">'+escapeHtml(g.opponent||'Opponent')+'</div><div class="gc-series-role-line">'+(role?'<b>'+escapeHtml(role)+'</b>':'')+'</div></div><div class="gc-series-status">'+tagHtml+'<span class="schedule-final-line"><span class="result-outcome-pill '+resultClass(g.result)+'">'+escapeHtml(resultLabel(g.result)+(g.resultDetail||''))+'</span><span class="schedule-final-score">'+escapeHtml(String(g.phantoms)+'–'+String(g.opponentScore))+'</span></span></div>';
+        const inner='<div class="gc-series-date">'+dateHtml+'</div><div class="gc-series-place"><div class="v306-game-opponent">'+escapeHtml(g.opponent||'Opponent')+'</div><div class="gc-series-role-line">'+(role?'<b>'+escapeHtml(role)+'</b>':'')+'</div></div><div class="gc-series-status">'+tagHtml+'<span class="schedule-final-line"><span class="result-outcome-pill '+resultClass(g.result)+'">'+escapeHtml(resultLabel(g.result))+'</span><span class="schedule-final-score">'+escapeHtml(dc744FinalScore(g.phantoms,g.opponentScore,g,scheduleMatch))+'</span></span></div>';
         return dcBoxScoreCardHtml(inner,boxUrl,g.opponent||'Opponent','hq-recent-result-row');
       }).join('')+'</div>';
   boxes.forEach(function(box){box.innerHTML=html;});
@@ -9545,10 +9560,10 @@ function scheduleHTML(monthIndex){
       var status=String(db?(db.status||'SCHEDULED'):'SCHEDULED').toUpperCase();
       var finalish=['FINAL','FINAL-OT','FINAL-SO'].includes(status);
       var result=typeof seriesResultForGame==='function'?seriesResultForGame(g):null;
-      var score=(db&&db.phantoms_score!=null&&db.opponent_score!=null)?String(db.phantoms_score)+'–'+String(db.opponent_score):(result?String(result.phantoms)+'–'+String(result.opponentScore):'');
+      var score=(db&&db.phantoms_score!=null&&db.opponent_score!=null)?dc744FinalScore(db.phantoms_score,db.opponent_score,result,db):(result?dc744FinalScore(result.phantoms,result.opponentScore,result,db):'');
       var statusHtml='';
       if(finalish){
-        statusHtml='<span class="schedule-final-line">'+(result?'<span class="result-outcome-pill '+resultClass(result.result)+'">'+escapeHtml(resultLabel(result.result)+(result.resultDetail||''))+'</span>':'<span class="gc-series-status-pill">'+escapeHtml(status.replace('FINAL-','FINAL '))+'</span>')+(score?'<span class="schedule-final-score">'+escapeHtml(score)+'</span>':'')+'</span>';
+        statusHtml='<span class="schedule-final-line">'+(result?'<span class="result-outcome-pill '+resultClass(result.result)+'">'+escapeHtml(resultLabel(result.result))+'</span>':'<span class="gc-series-status-pill">'+escapeHtml(status.replace('FINAL-','FINAL '))+'</span>')+(score?'<span class="schedule-final-score">'+escapeHtml(score)+'</span>':'')+'</span>';
       }else if(status==='LIVE'){
         statusHtml='<span class="gc-series-status-pill live">LIVE</span>'+(score?'<span>'+escapeHtml(score)+'</span>':'');
       }else if(status==='POSTPONED'||status==='CANCELLED'){
@@ -9644,7 +9659,7 @@ function renderSelectedMonth(){
       var tagHtml=tag?'<span class="gc-series-event-pill '+(String(tag).toUpperCase()==='PRESEASON'?'preseason':'')+'">'+escapeHtml(tag)+'</span>':'';
       var place='<div class="gc-series-role-line"><b>'+(isHome?'HOME':'AWAY')+'</b>'+tagHtml+'</div>'+escapeHtml(venue.arena||venue.city||row[2]||'');
       var status=result
-        ?'<span class="schedule-final-line"><span class="result-outcome-pill '+resultClass(result.result)+'">'+escapeHtml(resultLabel(result.result)+(result.resultDetail||''))+'</span><span class="schedule-final-score">'+escapeHtml(String(result.phantoms)+'–'+String(result.opponentScore))+'</span></span>'
+        ?'<span class="schedule-final-line"><span class="result-outcome-pill '+resultClass(result.result)+'">'+escapeHtml(resultLabel(result.result))+'</span><span class="schedule-final-score">'+escapeHtml(dc744FinalScore(result.phantoms,result.opponentScore,result,typeof scheduleRowForGame==='function'?scheduleRowForGame(row):null))+'</span></span>'
         :(dt&&dt.getTime()>now?'<span class="gc-series-upcoming">'+escapeHtml(row[3]||'UPCOMING')+'</span>':'<span class="gc-series-upcoming">SCHEDULED</span>');
       var seriesInner='<div class="gc-series-date">'+dateHtml+'</div><div class="gc-series-place">'+place+'</div><div class="gc-series-status">'+status+'</div>';
       if(result){
@@ -9786,7 +9801,7 @@ function renderSelectedMonth(){
     if(result){
       var code=String(result.result||'').toUpperCase();
       var score=(result.phantoms!=null&&result.opponentScore!=null)?String(result.phantoms)+'–'+String(result.opponentScore):'';
-      return {label:(typeof resultLabel==='function'?resultLabel(code):code)+(result.resultDetail||''),score:score,win:code==='W'};
+      return {label:(typeof resultLabel==='function'?resultLabel(code):code),score:dc744FinalScore(result.phantoms,result.opponentScore,result,row),win:code==='W'};
     }
     var status=String(row.status||'').toUpperCase();
     if(status.indexOf('FINAL')!==0)return null;
@@ -9794,7 +9809,7 @@ function renderSelectedMonth(){
     if(ph==null||op==null)return null;
     var code=String(row.result||'').toUpperCase();
     if(!code)code=Number(ph)>Number(op)?'W':'L';
-    return {label:(typeof resultLabel==='function'?resultLabel(code):code),score:String(ph)+'–'+String(op),win:code==='W'};
+    return {label:(typeof resultLabel==='function'?resultLabel(code):code),score:dc744FinalScore(ph,op,null,row),win:code==='W'};
   }
   function dcStandingSeriesGameHtml(row,teamLabel){
     var dl=dcStandingSeriesDateLabel(row&&row.game_date);
@@ -10153,7 +10168,7 @@ syncCompletedResults(true).then(function(){renderRecentResults();}).catch(functi
     </div>
     <div id="adminDashboard" style="display:none">
       <div class="admin-dashboard-head">
-        <div><div class="admin-title-row"><h2>Admin</h2><span class="admin-build-version">V743</span></div><div class="admin-last-saved" id="adminLastSaved">No saves this session</div><div class="admin-connection" id="adminConnection" aria-live="polite"><span class="admin-connection-dot" aria-hidden="true"></span><span id="adminConnectionText">Checking connection…</span></div></div>
+        <div><div class="admin-title-row"><h2>Admin</h2><span class="admin-build-version">V748</span></div><div class="admin-last-saved" id="adminLastSaved">No saves this session</div><div class="admin-connection" id="adminConnection" aria-live="polite"><span class="admin-connection-dot" aria-hidden="true"></span><span id="adminConnectionText">Checking connection…</span></div></div>
         <div class="admin-dashboard-actions"><button class="admin-lock-btn" type="button" onclick="adminLogout()">LOCK</button><button class="admin-close" type="button" aria-label="Close admin" title="Close" onclick="closeAdmin()">×</button></div>
       </div>
       <div class="dc-admin-category-tabs" role="tablist" aria-label="Admin categories">
@@ -10634,12 +10649,11 @@ syncCompletedResults(true).then(function(){renderRecentResults();}).catch(functi
   <div class="admin-analytics-grid" id="adminAnalyticsGrid">
     <div class="admin-stat"><b>—</b><span>App Views</span><small>Times the app was opened or viewed.</small></div>
     <div class="admin-stat"><b>—</b><span>Visitors</span><small>Unique devices seen in this time range.</small></div>
-    <div class="admin-stat"><b>—</b><span>Episode Listens</span><small>Taps that started an episode.</small></div>
-    <div class="admin-stat"><b>—</b><span>HQ Opens</span><small>Times Phantoms HQ was opened.</small></div>
-    <div class="admin-stat"><b>—</b><span>Box Score Clicks</span><small>Taps on the USHL Box Score button.</small></div>
-    <div class="admin-stat"><b>—</b><span>Installed Devices</span><small>All-time known devices that opened the installed app.</small></div>
+    <div class="admin-stat"><b>—</b><span>Episode Listens</span><small>In-app episode playback starts, not podcast downloads.</small></div>
+    <div class="admin-stat"><b>—</b><span>New Installs</span><small>First detected in the selected time range.</small></div>
+    <div class="admin-stat"><b>—</b><span>Detected Installs</span><small>All-time unique devices detected using the installed app.</small></div>
   </div>
-  <div class="admin-analytics-note" id="adminAnalyticsContexts">Selected-range metrics use the active range. Installed Devices is all-time. Visitors are device-based, so one person using two devices can count twice.</div>
+  <div class="admin-analytics-note" id="adminAnalyticsContexts">New Installs counts first detected launches or installation events during the selected range. Detected Installs is all-time, not a count of downloads; some iOS and browser installations cannot be reliably detected. Visitors are device-based.</div>
   <div class="admin-analytics-exclude">
     <div class="admin-analytics-exclude-copy">
       <div class="admin-analytics-exclude-title">Exclude this device from analytics</div>
@@ -11479,7 +11493,7 @@ function renderAdminScheduleList(){
     var cardClass='admin-schedule-game';
     var roleHtml=escapeHtml(r.home_away||'');
     if(adminScheduleIsFinal(r)){
-      return '<div class="'+cardClass+' admin-schedule-game-final" data-schedule-id="'+r.id+'"><div class="admin-schedule-final-main"><b>'+escapeHtml(scheduleDateLabel(r)+' · '+r.opponent)+'</b><span>'+roleHtml+' · '+escapeHtml(r.time_label||'TBD')+'</span></div><div class="admin-schedule-final-side"><span class="admin-schedule-final-pill">FINAL</span></div></div>';
+      return '<div class="'+cardClass+' admin-schedule-game-final" data-schedule-id="'+r.id+'"><div class="admin-schedule-final-main"><b>'+escapeHtml(scheduleDateLabel(r)+' · '+r.opponent)+'</b><span>'+roleHtml+' · '+escapeHtml(r.time_label||'TBD')+'</span></div><div class="admin-schedule-final-side"><span class="admin-schedule-final-pill">'+escapeHtml(String(r.status||"FINAL").replace("FINAL-","FINAL "))+'</span></div></div>';
     }
     return '<button type="button" class="'+cardClass+'" data-schedule-id="'+r.id+'" onclick="editScheduleGame('+r.id+')"><div><b>'+escapeHtml(scheduleDateLabel(r)+' · '+r.opponent)+'</b><span>'+roleHtml+' · '+escapeHtml((r.time_label||'TBD')+' · '+(r.status||'SCHEDULED'))+'</span></div><span class="admin-schedule-edit-pill">EDIT</span></button>';
   }).join('');
@@ -12108,17 +12122,15 @@ async function loadAdminAnalytics(days){
     var visits=Number(metrics.app_views||0);
     var visitors=Number(metrics.visitors||0);
     var listens=Number(metrics.episode_listens||0);
-    var hubCount=Number(metrics.hq_opens||0);
-    var boxScoreClicks=Number(metrics.box_score_clicks||0);
-    var installedDevices=Number(metrics.installed_devices_all_time||body.installed_devices||0);
+    var newInstalls=Number(metrics.new_installs||0);
+    var installedDevices=Number(metrics.installed_devices_all_time??body.installed_devices??0);
 
     var stats=[
       [visits,'App Views','Times the app was opened or viewed.'],
       [visitors,'Visitors','Unique devices seen in this time range.'],
-      [listens,'Episode Listens','Taps that started an episode.'],
-      [hubCount,'HQ Opens','Times Phantoms HQ was opened.'],
-      [boxScoreClicks,'Box Score Clicks','Taps on the USHL Box Score button.'],
-      [installedDevices,'Installed Devices','All-time known devices that have opened the installed app.']
+      [listens,'Episode Listens','In-app episode playback starts, not podcast downloads.'],
+      [newInstalls,'New Installs','Unique devices first detected as installed in this time range.'],
+      [installedDevices,'Detected Installs','All-time unique devices detected using the installed app.']
     ];
 
     if(grid){
@@ -12128,7 +12140,9 @@ async function loadAdminAnalytics(days){
     }
 
     if(contexts){
-      contexts.textContent='App Views, Visitors, Episode Listens, HQ Opens, and Box Score Clicks cover the selected range. Installed Devices is all-time. Today runs from 12:00 AM Eastern to now.';
+      var lastInstall=metrics.last_new_install_at?new Date(metrics.last_new_install_at):null;
+      var lastLabel=lastInstall&&!isNaN(lastInstall.getTime())?lastInstall.toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric'}):'not available';
+      contexts.textContent='App Views, Visitors, Episode Listens, and New Installs cover the selected range. Detected Installs is all-time, not an exact app download count. Last new installation detected: '+lastLabel+'. Today starts at midnight Eastern.';
     }
 
     if(st){
@@ -12761,7 +12775,7 @@ function renderAdminRecentResults(){
  if(!results.length){box.innerHTML='<div class="admin-muted">No saved results.</div>';return;}
  box.innerHTML=results.slice(0,10).map(function(r,i){
   var detail=r.resultDetail||'';
-  return '<div class="admin-result-row"><div><div class="admin-result-title">'+escapeHtml(r.opponent||'Opponent')+' — '+r.result+escapeHtml(detail)+' '+(r.phantoms??'—')+'–'+(r.opponentScore??'—')+'</div><div class="admin-result-meta">'+escapeHtml(r.date||'')+'</div></div>'+
+  return '<div class="admin-result-row"><div><div class="admin-result-title">'+escapeHtml(r.opponent||'Opponent')+' — '+r.result+' '+escapeHtml(dc744FinalScore(r.phantoms,r.opponentScore,r,dcScheduleRowForResult(r)))+'</div><div class="admin-result-meta">'+escapeHtml(r.date||'')+'</div></div>'+
    '<button class="admin-mini-btn" type="button" onclick="editAdminResult('+i+')">EDIT</button>'+
    '<button class="admin-mini-btn delete" type="button" onclick="deleteAdminResult('+i+')">DELETE</button></div>';
  }).join('');
@@ -13063,7 +13077,7 @@ function dcRenderPublicGameDayBase(){
 
  if(keepFinal&&finalResult){
   var finalOpp=String(finalResult.opponent||'Opponent').toUpperCase();
-  var finalScore=(finalResult.phantoms??'—')+' – '+(finalResult.opponentScore??'—');
+  var finalScore=dc744FinalScore(finalResult.phantoms,finalResult.opponentScore,finalResult,dcScheduleRowForResult(finalResult));
   var finalVenue=(finalResult.arena?finalResult.arena+' — ':'')+(finalResult.city||'');
   var featuredFinalRole=featuredHomeAwayRole(g);
   var specialFinalKey=String(g&&g[0]||'').trim().toUpperCase();
@@ -14513,6 +14527,13 @@ function dcFeedClock(snapshot){
   return m?String(Number(m[1]))+':'+m[2]:raw;
 }
 function dcFinalLabel(st,period,snapshot){
+  // Prefer a verified final status on the scheduled game to period-only inference.
+  try{
+    var active=gameDayAutomationWindow(new Date());
+    var row=active&&active.g&&typeof scheduleRowForGame==='function'?scheduleRowForGame(active.g):null;
+    var saved=String(row&&row.status||'').toUpperCase();
+    if(saved==='FINAL-SO'||saved==='FINAL-OT')return saved;
+  }catch(_){}
   var raw=String(st&&st.adminResult||'').toUpperCase();
   if(raw.indexOf('_SO')>0||String(period).toUpperCase()==='SO')return 'FINAL-SO';
   if(raw.indexOf('_OT')>0||String(period).toUpperCase()==='OT'||Number(snapshot&&snapshot.game&&snapshot.game.period||0)===4)return 'FINAL-OT';
@@ -15611,12 +15632,12 @@ function pcRenderWinners(){
  function date(w){var raw=w.feature_at||w.published_at||w.created_at;return raw?new Date(raw).toLocaleString('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'})+' ET':'';}
  function preview(w){return '<button type="button" class="admin-mini-btn" data-pc-winner-preview="'+esc(w.id)+'">PREVIEW PROFILE</button>';}
  function submission(w){return '<button type="button" class="admin-mini-btn" data-pc-original-submission="'+esc(w.id)+'">ORIGINAL SUBMISSION</button>';}
- var html='<section class="pc-v711-winner-group"><h4>CURRENT PHAN</h4>'+(current.length?current.map(function(w){return '<div class="pc-winner-entry"><b>'+esc(name(w))+'</b><small>Featured '+esc(date(w))+'</small><div class="pc-actions">'+preview(w)+submission(w)+'<button type="button" class="admin-mini-btn" data-pc-unpublish="'+esc(w.id)+'">UNPUBLISH</button></div></div>';}).join(''):'<p class="admin-muted">No listener currently featured.</p>')+'</section>';
+ var html='<section class="pc-v711-winner-group"><h4>CURRENT PHAN</h4>'+(current.length?current.map(function(w){return '<div class="pc-winner-entry"><b>'+esc(name(w))+'</b><small>Featured '+esc(date(w))+'</small><div class="pc-actions">'+preview(w)+submission(w)+'<button type="button" class="admin-mini-btn" data-pc-archive-current="'+esc(w.id)+'">ARCHIVE CURRENT PHAN</button></div></div>';}).join(''):'<p class="admin-muted">No listener currently featured.</p>')+'</section>';
  if(upcoming.length)html+='<section class="pc-v711-winner-group"><h4>UPCOMING PHANS</h4>'+upcoming.map(function(w){return '<div class="pc-winner-entry"><b>'+esc(name(w))+'</b><small>Scheduled: '+esc(date(w))+'</small><div class="pc-actions"><button type="button" class="admin-mini-btn" data-pc-reschedule="'+esc(w.id)+'">RESCHEDULE</button><button type="button" class="admin-mini-btn" data-pc-cancel="'+esc(w.id)+'">CANCEL</button></div><div class="pc-v711-scheduler" id="pcScheduler-'+esc(w.id)+'" hidden><label class="pc-field">New date and time (Eastern)<input type="datetime-local"></label><div class="pc-actions"><button type="button" class="admin-mini-btn" data-pc-save-reschedule="'+esc(w.id)+'">SAVE DATE</button><button type="button" class="admin-mini-btn" data-pc-dismiss-reschedule="'+esc(w.id)+'">KEEP ORIGINAL</button></div></div></div>';}).join('')+'</section>';
  if(past.length)html+='<details class="pc-history-collapsible"><summary>PREVIOUS PHANS &amp; HISTORY ('+past.length+')</summary>'+past.map(function(w){return '<div class="pc-winner-entry"><b>'+esc(name(w))+'</b><small>'+esc(w.state.toUpperCase())+' · '+esc(date(w))+'</small><div class="pc-actions">'+preview(w)+submission(w)+'<button type="button" class="admin-mini-btn pc-danger-action" data-pc-delete-winner="'+esc(w.id)+'">DELETE</button></div></div>';}).join('')+'</details>';
  dest.innerHTML=html;
  dest.querySelectorAll('[data-pc-cancel]').forEach(function(b){b.addEventListener('click',function(){pcWinnerAction('cancel',b.dataset.pcCancel);});});
- dest.querySelectorAll('[data-pc-unpublish]').forEach(function(b){b.addEventListener('click',function(){pcWinnerAction('unpublish',b.dataset.pcUnpublish);});});
+ dest.querySelectorAll('[data-pc-archive-current]').forEach(function(b){b.addEventListener('click',function(){pcWinnerAction('archive_current',b.dataset.pcArchiveCurrent);});});
  dest.querySelectorAll('[data-pc-delete-winner]').forEach(function(b){b.addEventListener('click',function(){pcDeleteWinner(b.dataset.pcDeleteWinner);});});
  dest.querySelectorAll('[data-pc-winner-preview]').forEach(function(b){b.addEventListener('click',function(){pcPreviewWinner(b.dataset.pcWinnerPreview);});});
  dest.querySelectorAll('[data-pc-original-submission]').forEach(function(b){b.addEventListener('click',function(){pcShowOriginalSubmission(b.dataset.pcOriginalSubmission,b);});});
@@ -15662,8 +15683,9 @@ async function pcDeleteWinner(winnerId){
 }
 async function pcWinnerAction(action,winnerId){
  var verb=action==='publish'?'publish immediately':action==='unpublish'?'unpublish':'cancel';
- if(!confirm('Confirm '+verb+' for this winner?'))return;
- try{await pcApi({action:action,winner_id:winnerId});feedback('Winner updated.');await pcLoad();}catch(e){feedback('Winner action failed: '+(e.message||e));}
+ var message=action==='archive_current'?'Archive the current Phan of the Week? Their profile will remain in Previous Phans, and the public feature will display the default graphic until another Phan is selected.':'Confirm '+verb+' for this winner?';
+ if(!confirm(message))return;
+ try{await pcApi({action:action,winner_id:winnerId});feedback(action==='archive_current'?'Current Phan archived. The default graphic will now appear until a new Phan is published.':'Winner updated.');await pcLoad();}catch(e){feedback('Winner action failed: '+(e.message||e));}
 }
 function easternParts(date){var ps=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);var o={};ps.forEach(function(p){o[p.type]=p.value;});return o;}
 function pcEasternUTC(value){
@@ -15845,7 +15867,7 @@ function image(n){return '<div class="pc-portrait">'+(n.photo_url?'<img alt="Pho
 function card(w){var n=w.profile;return '<button class="pc-archive-card" type="button" data-pc-open="'+safe(w.id)+'">'+image(n)+'<strong>'+safe(n.full_name)+'</strong><small>'+safe(w.published_at?new Date(w.published_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):w.season)+'</small></button>';}
 function render(d){feed=d.winners||[];currentFeed=d;var current=feed.find(x=>x.state==='current');var target=$('pcPublicContent');
 var html='<div class="pc-section-label">FEATURED LISTENER</div>';
-html+=current?'<section class="pc-feature pc-feature-main"><div class="pc-feature-heading"><div class="pc-feature-overline">PHAN OF THE WEEK</div><h2>'+safe(current.profile.full_name)+'</h2></div>'+image(current.profile)+'<div class="pc-feature-bottom"><button class="pc-primary" data-pc-open="'+safe(current.id)+'">VIEW FULL PROFILE</button></div></section>':'<section class="pc-feature pc-feature-empty"><div class="pc-feature-overline">PHAN OF THE WEEK</div><p>Our first Dump &amp; Chase Podcast Phan of the Week is coming soon.</p></section>';
+html+=current?'<section class="pc-feature pc-feature-main"><div class="pc-feature-heading"><div class="pc-feature-overline">PHAN OF THE WEEK</div><h2>'+safe(current.profile.full_name)+'</h2></div>'+image(current.profile)+'<div class="pc-feature-bottom"><button class="pc-primary" data-pc-open="'+safe(current.id)+'">VIEW FULL PROFILE</button></div></section>':'<section class="pc-feature pc-feature-empty pc-feature-v748-empty"><div class="pc-feature-overline">PHAN OF THE WEEK</div><img src="./phan-of-the-week-placeholder.webp" alt="Phan of the Week graphic" class="pc-v748-placeholder"><p>No Phan currently featured. Want to be next?</p></section>';
 html+='<div class="pc-phancentral-options"><button type="button" id="pcBeginNomination" class="pc-hub-tile"'+(d.submissions_open||preview?'':' disabled')+'><span class="pc-hub-icon" aria-hidden="true"><svg class="pc-hub-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><circle cx="10" cy="7" r="4"/><path d="M3.5 21v-2.2a6.5 6.5 0 0 1 10.4-5.2"/><path d="m16 17 2.2 2.2 4-4"/></svg></span><strong>GET FEATURED</strong></button><button type="button" id="pcViewArchive" class="pc-hub-tile"><span class="pc-hub-icon" aria-hidden="true"><svg class="pc-hub-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="8" r="5.5"/><path d="m8.5 12.6-1 8 4.5-2.5 4.5 2.5-1-8"/><circle cx="12" cy="8" r="2"/></svg></span><strong>PREVIOUS PHANS</strong></button></div>';
 html+='<div class="pc-section-label pc-section-label-second">WEEKLY PHAN POLL</div><section class="pc-feature pc-weekly-poll" id="pcWeeklyPoll" aria-live="polite"><p class="pc-muted">Loading weekly poll…</p></section><button type="button" class="pc-poll-history-link" id="pcViewPreviousPolls">PREVIOUS POLLS <span aria-hidden="true">›</span></button>';
 target.innerHTML=html;
@@ -16021,7 +16043,7 @@ window.addEventListener('load',initialize);
  function renderAdmin(){
   const target=$('pcPollAdminList'),archive=$('pcPollAdminArchive');if(!target||!archive)return;
   const active=polls.filter(p=>p.status!=='archived'),history=polls.filter(p=>p.status==='archived');
-  target.innerHTML=active.length?active.map(p=>'<div class="pc-poll-admin-item"><strong>'+escape(p.question)+'</strong><small>'+escape(p.status.toUpperCase())+' · '+p.results.total+' votes</small><div class="pc-actions"><button type="button" class="admin-mini-btn" data-poll-action="edit" data-poll-id="'+p.id+'">EDIT</button>'+(p.status==='open'?'<button type="button" class="admin-mini-btn" data-poll-action="closed" data-poll-id="'+p.id+'">CLOSE</button>':'<button type="button" class="admin-mini-btn" data-poll-action="open" data-poll-id="'+p.id+'">OPEN</button>')+(p.status==='closed'?'<button type="button" class="admin-mini-btn" data-poll-action="archive" data-poll-id="'+p.id+'">ARCHIVE</button>':'')+'<button type="button" class="admin-mini-btn" data-poll-action="reset" data-poll-id="'+p.id+'">RESET VOTES</button><button type="button" class="admin-mini-btn" data-poll-action="delete" data-poll-id="'+p.id+'">DELETE</button></div></div>').join(''):'<p class="admin-muted">No current or draft polls.</p>';
+  target.innerHTML=active.length?active.map(p=>'<div class="pc-poll-admin-item"><strong>'+escape(p.question)+'</strong><small>'+escape(p.status.toUpperCase())+' · '+p.results.total+' votes</small><div class="pc-actions"><button type="button" class="admin-mini-btn" data-poll-action="results" data-poll-id="'+p.id+'" aria-expanded="false">VIEW RESULTS</button><button type="button" class="admin-mini-btn" data-poll-action="edit" data-poll-id="'+p.id+'">EDIT</button>'+(p.status==='open'?'<button type="button" class="admin-mini-btn" data-poll-action="closed" data-poll-id="'+p.id+'">CLOSE</button>':'<button type="button" class="admin-mini-btn" data-poll-action="open" data-poll-id="'+p.id+'">OPEN</button>')+(p.status==='closed'?'<button type="button" class="admin-mini-btn" data-poll-action="archive" data-poll-id="'+p.id+'">ARCHIVE</button>':'')+'<button type="button" class="admin-mini-btn" data-poll-action="reset" data-poll-id="'+p.id+'">RESET VOTES</button><button type="button" class="admin-mini-btn" data-poll-action="delete" data-poll-id="'+p.id+'">DELETE</button></div><div class="pc-poll-admin-results" id="pcPollResult-'+p.id+'" hidden></div></div>').join(''):'<p class="admin-muted">No current or draft polls.</p>';
   archive.innerHTML=history.length?history.map(p=>'<div class="pc-poll-admin-item"><strong>'+escape(p.question)+'</strong><small>'+escape(pollDate(p.archived_at))+' · '+p.results.total+' votes</small><div class="pc-actions"><button type="button" class="admin-mini-btn" data-poll-action="results" data-poll-id="'+p.id+'">VIEW RESULTS</button></div><div class="pc-poll-admin-results" id="pcPollResult-'+p.id+'" hidden></div></div>').join(''):'<p class="admin-muted">No previous polls yet.</p>';
  }
  $('pcPollAdminArchive').addEventListener('click',e=>{
@@ -16033,6 +16055,12 @@ window.addEventListener('load',initialize);
   const btn=e.target.closest('[data-poll-action]');if(!btn)return;
   const poll=polls.find(x=>x.id===btn.dataset.pollId);if(!poll)return;
   const action=btn.dataset.pollAction;
+  if(action==='results'){
+   const panel=$('pcPollResult-'+poll.id);if(!panel)return;
+   panel.hidden=!panel.hidden;btn.setAttribute('aria-expanded',String(!panel.hidden));
+   if(!panel.hidden)panel.innerHTML=pollResults(poll).replace(' · Final results</p>',' · Live results (read-only)</p>');
+   return;
+  }
   if(action==='edit'){
    editing=poll.id;$('pcPollQuestion').value=poll.question;
    document.querySelectorAll('#pcPollOptionFields .pc-poll-opt').forEach((x,i)=>x.value=poll.options[i]||'');
