@@ -10168,7 +10168,7 @@ syncCompletedResults(true).then(function(){renderRecentResults();}).catch(functi
     </div>
     <div id="adminDashboard" style="display:none">
       <div class="admin-dashboard-head">
-        <div><div class="admin-title-row"><h2>Admin</h2><span class="admin-build-version">V748</span></div><div class="admin-last-saved" id="adminLastSaved">No saves this session</div><div class="admin-connection" id="adminConnection" aria-live="polite"><span class="admin-connection-dot" aria-hidden="true"></span><span id="adminConnectionText">Checking connection…</span></div></div>
+        <div><div class="admin-title-row"><h2>Admin</h2><span class="admin-build-version">V749</span></div><div class="admin-last-saved" id="adminLastSaved">No saves this session</div><div class="admin-connection" id="adminConnection" aria-live="polite"><span class="admin-connection-dot" aria-hidden="true"></span><span id="adminConnectionText">Checking connection…</span></div></div>
         <div class="admin-dashboard-actions"><button class="admin-lock-btn" type="button" onclick="adminLogout()">LOCK</button><button class="admin-close" type="button" aria-label="Close admin" title="Close" onclick="closeAdmin()">×</button></div>
       </div>
       <div class="dc-admin-category-tabs" role="tablist" aria-label="Admin categories">
@@ -11119,9 +11119,9 @@ function selectAdminTab(tab,skipDirtyCheck){
 
 
 
-const DC_WRR_LIVE365_STREAM='https://streaming.live365.com/a60106';
-/* V623: More, Game Day and the public pregame Preview use the same direct Live365 stream pathway. */
-function dcWrrLiveStreamUrl(){ return DC_WRR_LIVE365_STREAM; }
+const DC_WRR_STREAM_URL='https://pstnet6.shoutcastnet.com:10634/stream';
+/* More, Game Day and the public pregame Preview share the same Western Reserve Radio stream. */
+function dcWrrLiveStreamUrl(){ return DC_WRR_STREAM_URL; }
 function dcCreateWrrLiveAudio(){
   var audio=new Audio();
   audio.preload='none';
