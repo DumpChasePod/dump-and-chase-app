@@ -90,7 +90,17 @@ html.dc-app-view-open,body.dc-app-view-open{overflow:hidden!important;overscroll
 @media(max-width:600px){.audio-player{grid-template-columns:42px 1fr 36px 28px}.audio-player .secondary-audio{grid-column:auto}.audio-range{grid-column:1/-1}.audio-title{font-size:12px}}
 
 .player-screen{position:fixed;inset:0;background:radial-gradient(circle at 50% 0,#2b1745 0,#0c0b12 42%,#070b11 100%);z-index:100;display:none;overflow:auto;padding:22px 20px 40px;text-align:center}
-.player-screen.show{display:block}.player-top{display:flex;justify-content:space-between;align-items:center;max-width:620px;margin:0 auto;color:#8b4dff;font-size:10px;font-weight:950;letter-spacing:.16em}.player-back{border:1px solid #ffffff18;background:#ffffff08;width:40px;height:40px;border-radius:12px;cursor:pointer;color:#fff;font-size:20px}.player-art-large{width:min(72vw,330px);aspect-ratio:1/1;margin:42px auto 28px;border-radius:28px;background:#111722;border:1px solid #3a2a58;display:grid;place-items:center;box-shadow:0 25px 70px #0009;overflow:hidden}.player-art-large img{width:78%;height:78%;object-fit:contain}.player-kicker{font-size:10px;color:#8b4dff;font-weight:950;letter-spacing:.14em}.player-screen h2{font-size:clamp(22px,6vw,34px);margin:8px auto 20px;max-width:650px}.big-meta{display:flex;justify-content:space-between;max-width:620px;margin:auto;color:#8793a4;font-size:11px}.big-range{width:100%;max-width:620px;accent-color:#8b4dff}.player-controls{display:flex;justify-content:center;align-items:center;gap:34px;margin:28px 0}.player-controls button{border:0;background:transparent;color:#fff;cursor:pointer;font-size:22px}.player-controls button small{display:block;font-size:8px;color:#8793a4}.player-controls .big-play{width:68px;height:68px;border-radius:50%;background:#8b4dff;font-size:23px;box-shadow:0 8px 25px #8b4dff55}.minimize{border:1px solid #ffffff18;background:#ffffff08;color:#aab4c2;border-radius:12px;padding:11px 16px;font-size:10px;font-weight:900;letter-spacing:.08em;cursor:pointer}
+.player-screen.show{display:block}.player-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;max-width:620px;margin:0 auto;color:#8b4dff;font-size:10px;font-weight:950;letter-spacing:.16em}.player-top .player-back{justify-self:end}
+#episodeSpeed{
+  justify-self:start;appearance:none;-webkit-appearance:none;cursor:pointer;
+  width:78px;height:44px;padding:0 19px 0 5px;text-align:center;text-align-last:center;
+  font:700 16px system-ui,sans-serif;letter-spacing:0;color:#fff;
+  background:#291d43 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23cfb5ff' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 8px center;
+  border:1px solid #8b4dff99;border-radius:13px;color-scheme:dark;
+}
+#episodeSpeed:focus-visible{outline:2px solid #ff992e;outline-offset:3px}
+#episodeSpeed option{background:#181223;color:#fff}
+.player-back{border:1px solid #ffffff18;background:#ffffff08;width:40px;height:40px;border-radius:12px;cursor:pointer;color:#fff;font-size:20px}.player-art-large{width:min(72vw,330px);aspect-ratio:1/1;margin:42px auto 28px;border-radius:28px;background:#111722;border:1px solid #3a2a58;display:grid;place-items:center;box-shadow:0 25px 70px #0009;overflow:hidden}.player-art-large img{width:78%;height:78%;object-fit:contain}.player-kicker{font-size:10px;color:#8b4dff;font-weight:950;letter-spacing:.14em}.player-screen h2{font-size:clamp(22px,6vw,34px);margin:8px auto 20px;max-width:650px}.big-meta{display:flex;justify-content:space-between;max-width:620px;margin:auto;color:#8793a4;font-size:11px}.big-range{width:100%;max-width:620px;accent-color:#8b4dff}.player-controls{display:flex;justify-content:center;align-items:center;gap:34px;margin:28px 0}.player-controls button{border:0;background:transparent;color:#fff;cursor:pointer;font-size:22px}.player-controls button small{display:block;font-size:8px;color:#8793a4}.player-controls .big-play{width:68px;height:68px;border-radius:50%;background:#8b4dff;font-size:23px;box-shadow:0 8px 25px #8b4dff55}.minimize{border:1px solid #ffffff18;background:#ffffff08;color:#aab4c2;border-radius:12px;padding:11px 16px;font-size:10px;font-weight:900;letter-spacing:.08em;cursor:pointer}
 
 .countdown{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:15px}.countbox{background:#ffffff08;border:1px solid #ffffff12;border-radius:11px;padding:9px 4px;text-align:center}.countbox b{display:block;font-size:20px}.countbox span{font-size:8px;color:#8491a3;text-transform:uppercase;letter-spacing:.08em}.game-note{font-size:10px;color:#8793a4;margin-top:10px;text-align:center}.game-action-wide{margin-top:12px;width:100%}
 
@@ -7461,7 +7471,19 @@ body.game-live #publicGameDayCard .gameday-pp-slot{height:25px;margin:0 0 4px;di
 
 <div class="player-screen" id="playerScreen">
   <div class="player-top">
-    <span aria-hidden="true" style="width:40px;height:40px"></span>
+    <select id="episodeSpeed" aria-label="Playback speed" title="Playback speed">
+      <option value="0.5">0.5×</option>
+      <option value="0.75">0.75×</option>
+      <option value="1" selected>1×</option>
+      <option value="1.25">1.25×</option>
+      <option value="1.5">1.5×</option>
+      <option value="1.75">1.75×</option>
+      <option value="2">2×</option>
+      <option value="2.25">2.25×</option>
+      <option value="2.5">2.5×</option>
+      <option value="2.75">2.75×</option>
+      <option value="3">3×</option>
+    </select>
     <span>NOW PLAYING</span>
     <button class="player-back" onclick="closePlayer()" aria-label="Close player">✕</button>
   </div>
@@ -9292,6 +9314,40 @@ function dcSetEpisodeMediaSession(item,audio){
   }catch(e){console.warn('Episode media session metadata unavailable',e);}
 }
 
+// The episode player keeps one speed preference per device.
+const dcEpisodeSpeed = (function(){
+  const menu=document.getElementById('episodeSpeed');
+  const media=document.getElementById('audio');
+  const key='dc_episode_speed_v1';
+  let speed=1;
+  try{
+    const saved=localStorage.getItem(key);
+    if(Array.from(menu.options).some(option=>option.value===saved))speed=Number(saved);
+  }catch(_){}
+  function apply(){
+    try{
+      if('preservesPitch' in media)media.preservesPitch=true;
+      if('webkitPreservesPitch' in media)media.webkitPreservesPitch=true;
+      if(media.defaultPlaybackRate!==speed)media.defaultPlaybackRate=speed;
+      if(media.playbackRate!==speed)media.playbackRate=speed;
+    }catch(_){
+      speed=1;
+      media.defaultPlaybackRate=media.playbackRate=1;
+      toast('This device could not play at that speed.');
+    }
+    menu.value=String(speed);
+  }
+  menu.addEventListener('change',function(){
+    speed=Number(menu.value)||1;
+    apply();
+    try{localStorage.setItem(key,String(speed));}catch(_){}
+  });
+  media.addEventListener('loadedmetadata',apply);
+  media.addEventListener('play',apply);
+  apply();
+  return apply;
+})();
+
 function startAudio(item){
  dcStopAllWrrAudioForPodcast();
  const audio=document.getElementById('audio');
@@ -9301,6 +9357,7 @@ function startAudio(item){
  audio.src=src;
  audio.dataset.feedDuration=String(item.duration||'');
  audio.load();
+ dcEpisodeSpeed();
  dcSetEpisodeArtwork(item);
  dcSetEpisodeMediaSession(item,audio);
  document.getElementById('audioTitle').textContent=item.title||'Dump & Chase Podcast';
@@ -9372,7 +9429,7 @@ function closePlayer(){
   function start(event,mode){
     if(!event.touches||event.touches.length!==1)return;
     var target=event.target;
-    if(target&&target.closest&&target.closest('input[type="range"],#audioPlay,.player-controls,.player-back,.secondary-audio'))return;
+    if(target&&target.closest&&target.closest('input[type="range"],#audioPlay,#episodeSpeed,.player-controls,.player-back,.secondary-audio'))return;
     if(mode==='full'&&full.scrollTop>2)return;
     var t=event.touches[0];
     state={mode:mode,x:t.clientX,y:t.clientY,dx:0,dy:0,tracking:false};
@@ -10171,7 +10228,7 @@ syncCompletedResults(true).then(function(){renderRecentResults();}).catch(functi
     </div>
     <div id="adminDashboard" style="display:none">
       <div class="admin-dashboard-head">
-        <div><div class="admin-title-row"><h2>Admin</h2><span class="admin-build-version">V750</span></div><div class="admin-last-saved" id="adminLastSaved">No saves this session</div><div class="admin-connection" id="adminConnection" aria-live="polite"><span class="admin-connection-dot" aria-hidden="true"></span><span id="adminConnectionText">Checking connection…</span></div></div>
+        <div><div class="admin-title-row"><h2>Admin</h2><span class="admin-build-version">V751</span></div><div class="admin-last-saved" id="adminLastSaved">No saves this session</div><div class="admin-connection" id="adminConnection" aria-live="polite"><span class="admin-connection-dot" aria-hidden="true"></span><span id="adminConnectionText">Checking connection…</span></div></div>
         <div class="admin-dashboard-actions"><button class="admin-lock-btn" type="button" onclick="adminLogout()">LOCK</button><button class="admin-close" type="button" aria-label="Close admin" title="Close" onclick="closeAdmin()">×</button></div>
       </div>
       <div class="dc-admin-category-tabs" role="tablist" aria-label="Admin categories">
