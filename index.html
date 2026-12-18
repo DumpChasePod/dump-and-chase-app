@@ -7332,6 +7332,9 @@ body.game-live #publicGameDayCard .gameday-pp-slot{height:25px;margin:0 0 4px;di
 
 <div class="home-headlines" id="homeHeadlines" aria-live="polite"><span class="home-headline-badge" id="homeHeadlineBadge">NEWS</span><div class="home-headline-copy" id="homeHeadlineCopy"></div></div>
 
+<div id="huntCard" hidden style="margin:12px 14px 0">
+  <img id="huntImage" alt="You’ve made it this far, isn’t this fun? But don’t fret, you’re almost done. Sparky really needs to know the price for some cheese fries. Let him know first, and you’ll claim the prize." width="1560" height="1337" style="display:block;width:100%;max-width:560px;height:auto;margin:auto">
+</div>
 <main id="home">
 
   <section id="gameDaySection">
@@ -10168,7 +10171,7 @@ syncCompletedResults(true).then(function(){renderRecentResults();}).catch(functi
     </div>
     <div id="adminDashboard" style="display:none">
       <div class="admin-dashboard-head">
-        <div><div class="admin-title-row"><h2>Admin</h2><span class="admin-build-version">V749</span></div><div class="admin-last-saved" id="adminLastSaved">No saves this session</div><div class="admin-connection" id="adminConnection" aria-live="polite"><span class="admin-connection-dot" aria-hidden="true"></span><span id="adminConnectionText">Checking connection…</span></div></div>
+        <div><div class="admin-title-row"><h2>Admin</h2><span class="admin-build-version">V750</span></div><div class="admin-last-saved" id="adminLastSaved">No saves this session</div><div class="admin-connection" id="adminConnection" aria-live="polite"><span class="admin-connection-dot" aria-hidden="true"></span><span id="adminConnectionText">Checking connection…</span></div></div>
         <div class="admin-dashboard-actions"><button class="admin-lock-btn" type="button" onclick="adminLogout()">LOCK</button><button class="admin-close" type="button" aria-label="Close admin" title="Close" onclick="closeAdmin()">×</button></div>
       </div>
       <div class="dc-admin-category-tabs" role="tablist" aria-label="Admin categories">
@@ -10473,6 +10476,11 @@ syncCompletedResults(true).then(function(){renderRecentResults();}).catch(functi
         </div>
       </div>
       <div class="admin-section-panel" id="adminNewsPanel" role="tabpanel" aria-labelledby="adminTabNews" hidden>
+        <div class="admin-news-toolbar">
+          <div><div class="eyebrow">CHRISTMAS SCAVENGER HUNT</div>
+          <div class="admin-muted" role="status" id="huntStatus">Checking visibility…</div></div>
+          <button class="btn secondary" type="button" id="huntToggle" onclick="toggleHunt()" disabled>PLEASE WAIT</button>
+        </div>
         <div class="admin-news-toolbar"><div><div class="eyebrow">HOME HEADLINES</div><div class="admin-muted" id="adminNewsStatus">Loading headlines…</div></div><button class="btn primary" type="button" onclick="openNewsEditor()">+ ADD NEWS</button></div>
         <div class="admin-news-form" id="adminNewsForm">
           <input type="hidden" id="adminNewsId">
@@ -11112,7 +11120,7 @@ function selectAdminTab(tab,skipDirtyCheck){
   if(tab==='roster')loadAdminRoster();
   if(tab==='record'){loadAdminRecord();loadAdminOpponentRecord();}
   if(tab==='schedule')loadAdminSchedule();
-  if(tab==='news')loadAdminNews();
+  if(tab==='news'){loadAdminNews();refreshHunt();}
   if(tab==='notes')loadAdminGameNotes();
 }
 
@@ -13271,6 +13279,44 @@ document.addEventListener('DOMContentLoaded',function(){
 
 
 <script>
+// Temporary Christmas clue. Older clients display the announcement as regular news.
+const huntHeadline='Christmas scavenger hunt is live! Refresh the app to see the clue on Home.';
+const isHuntRow=row=>row.category==='NEWS' && row.headline===huntHeadline && !row.link_url;
+let huntOn=false,huntSaving=false,huntRevision=0,huntLoaded=false;
+function showHunt(on){
+  huntOn=on;
+  const card=document.getElementById('huntCard'),img=document.getElementById('huntImage');
+  if(on && !img.hasAttribute('src'))img.src='christmas-clue.webp';
+  card.hidden=!on;
+  huntControls();
+}
+function huntControls(error){
+  const btn=document.getElementById('huntToggle');
+  if(!btn)return;
+  btn.disabled=huntSaving || !huntLoaded;
+  btn.textContent=huntSaving?'SAVING…':huntOn?'TURN OFF':'TURN ON';
+  document.getElementById('huntStatus').textContent=error || (huntSaving?'Saving…':huntOn?'Visible on Home':'Hidden from Home');
+}
+async function toggleHunt(){
+  if(huntSaving || !huntLoaded)return;
+  const target=!huntOn;
+  huntSaving=true;huntRevision++;huntControls();
+  let error='';
+  try{
+    const table=dcSupabase.from('home_news_items');
+    const result=target?await table.insert({category:'NEWS',headline:huntHeadline,link_url:null,updated_at:new Date().toISOString()}):
+      await table.delete().eq('category','NEWS').eq('headline',huntHeadline).is('link_url',null);
+    if(result.error)throw result.error;
+    await loadHomeNews();
+    if(!huntLoaded || huntOn!==target)error='Could not verify change. Reopen News to check.';
+  }catch(e){error='Save failed. Reopen News to check.';}
+  finally{huntSaving=false;huntControls(error);}
+}
+function refreshHunt(){
+  if(!document.hidden && !huntSaving)loadHomeNews();
+}
+document.addEventListener('visibilitychange',refreshHunt);
+setInterval(refreshHunt,30000);
 let dcHomeNewsItems=[],dcHomeNewsIndex=0,dcHomeNewsTimer=null,adminNewsItems=[];
 function newsBadgeClass(category){return String(category||'NEWS').toLowerCase();}
 function renderHomeHeadline(index){
@@ -13297,10 +13343,22 @@ function renderHomeHeadline(index){
   },330);
 }
 async function loadHomeNews(){
+  const revision=++huntRevision;
+  const previous=JSON.stringify(dcHomeNewsItems);
   try{
     var r=await dcSupabase.from('home_news_items').select('id,category,headline,link_url,created_at').order('created_at',{ascending:false});if(r.error)throw r.error;
-    dcHomeNewsItems=r.data||[];try{localStorage.setItem('dc_home_news_v1',JSON.stringify({saved_at:Date.now(),items:dcHomeNewsItems}));}catch(_){}dcOfflineMarkSync('home');
-  }catch(e){console.warn('Headlines unavailable',e);try{var cached=JSON.parse(localStorage.getItem('dc_home_news_v1')||'null');dcHomeNewsItems=cached&&Array.isArray(cached.items)?cached.items:[];}catch(_){dcHomeNewsItems=[];}}
+    if(revision!==huntRevision)return;
+    huntLoaded=true;
+    const rows=r.data||[];
+    showHunt(rows.some(isHuntRow));
+    dcHomeNewsItems=rows.filter(row=>!isHuntRow(row));try{localStorage.setItem('dc_home_news_v1',JSON.stringify({saved_at:Date.now(),items:dcHomeNewsItems}));}catch(_){}dcOfflineMarkSync('home');
+  }catch(e){if(revision!==huntRevision)return;
+    huntLoaded=false;huntControls('Offline. Reopen News to retry.');
+    if(dcHomeNewsItems.length)return;
+    console.warn('Headlines unavailable',e);try{var cached=JSON.parse(localStorage.getItem('dc_home_news_v1')||'null');dcHomeNewsItems=cached&&Array.isArray(cached.items)?cached.items:[];}catch(_){dcHomeNewsItems=[];}}
+  dcHomeNewsItems=dcHomeNewsItems.filter(row=>!isHuntRow(row));
+  if(previous===JSON.stringify(dcHomeNewsItems))return;
+  clearInterval(dcHomeNewsTimer);
   var box=document.getElementById('homeHeadlines');if(!box)return;if(!dcHomeNewsItems.length){box.classList.remove('show');return;}box.classList.add('show');renderHomeHeadline(0);if(dcHomeNewsTimer)clearInterval(dcHomeNewsTimer);if(dcHomeNewsItems.length>1)dcHomeNewsTimer=setInterval(function(){renderHomeHeadline(dcHomeNewsIndex+1);},7000);
 }
 function updateNewsCount(){var el=document.getElementById('adminNewsHeadline'),count=document.getElementById('adminNewsCount'),n=(el&&el.value||'').length;if(!count)return;count.textContent=n+' / 100';count.className='admin-news-count'+(n>=100?' max':n>=90?' warn':'');}
@@ -13308,7 +13366,7 @@ function setNewsCategory(category){var el=document.getElementById('adminNewsCate
 function openNewsEditor(id,restoring){if(!restoring&&!confirmDiscardAdminChanges())return;var item=id?adminNewsItems.find(function(x){return Number(x.id)===Number(id);}):null;document.getElementById('adminNewsId').value=item?item.id:'';setNewsCategory(item?item.category:'NEWS');document.getElementById('adminNewsHeadline').value=item?item.headline:'';document.getElementById('adminNewsLink').value=item&&item.link_url?item.link_url:'';document.getElementById('adminNewsForm').classList.add('show');setAdminFeedback('adminNewsEditStatus','','');updateNewsCount();document.getElementById('adminNewsHeadline').focus();}
 function closeNewsEditor(force){if(!force&&!confirmDiscardAdminChanges())return;clearNewsDraft();document.getElementById('adminNewsForm').classList.remove('show');document.getElementById('adminNewsId').value='';}
 function escapeNewsText(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-async function loadAdminNews(){var st=document.getElementById('adminNewsStatus'),list=document.getElementById('adminNewsList');if(st)st.textContent='Loading headlines…';try{var r=await dcSupabase.from('home_news_items').select('*').order('created_at',{ascending:false});if(r.error)throw r.error;adminNewsItems=r.data||[];if(st)st.textContent=adminNewsItems.length+(adminNewsItems.length===1?' active headline':' active headlines');if(!document.getElementById('adminNewsForm')?.classList.contains('show'))restoreNewsDraft();if(list)list.innerHTML=adminNewsItems.length?adminNewsItems.map(function(x){return '<div class="admin-news-item"><div class="admin-news-item-head"><span class="admin-news-item-category">'+escapeNewsText(x.category)+'</span></div><p>'+escapeNewsText(x.headline)+'</p><div class="admin-news-item-actions"><button class="admin-mini-btn" type="button" onclick="openNewsEditor('+x.id+')">EDIT</button><button class="admin-mini-btn delete" type="button" onclick="deleteNewsItem('+x.id+')">REMOVE</button></div></div>';}).join(''):'<div class="admin-muted">No active headlines. The Home ticker is hidden.</div>';}catch(e){if(st)st.textContent='Could not load headlines.';}}
+async function loadAdminNews(){var st=document.getElementById('adminNewsStatus'),list=document.getElementById('adminNewsList');if(st)st.textContent='Loading headlines…';try{var r=await dcSupabase.from('home_news_items').select('*').order('created_at',{ascending:false});if(r.error)throw r.error;adminNewsItems=(r.data||[]).filter(row=>!isHuntRow(row));if(st)st.textContent=adminNewsItems.length+(adminNewsItems.length===1?' active headline':' active headlines');if(!document.getElementById('adminNewsForm')?.classList.contains('show'))restoreNewsDraft();if(list)list.innerHTML=adminNewsItems.length?adminNewsItems.map(function(x){return '<div class="admin-news-item"><div class="admin-news-item-head"><span class="admin-news-item-category">'+escapeNewsText(x.category)+'</span></div><p>'+escapeNewsText(x.headline)+'</p><div class="admin-news-item-actions"><button class="admin-mini-btn" type="button" onclick="openNewsEditor('+x.id+')">EDIT</button><button class="admin-mini-btn delete" type="button" onclick="deleteNewsItem('+x.id+')">REMOVE</button></div></div>';}).join(''):'<div class="admin-muted">No active headlines. The Home ticker is hidden.</div>';}catch(e){if(st)st.textContent='Could not load headlines.';}}
 async function saveNewsItem(){var id=document.getElementById('adminNewsId').value,category=document.getElementById('adminNewsCategory').value,headline=document.getElementById('adminNewsHeadline').value.trim(),link=document.getElementById('adminNewsLink').value.trim();if(!headline){setAdminFeedback('adminNewsEditStatus','error','Enter a headline.');return;}if(headline.length>100){setAdminFeedback('adminNewsEditStatus','error','Headline is over 100 characters.');return;}setAdminFeedback('adminNewsEditStatus','saving','Saving…');var payload={category:category,headline:headline,link_url:link||null,updated_at:new Date().toISOString()};var r=id?await dcSupabase.from('home_news_items').update(payload).eq('id',id):await dcSupabase.from('home_news_items').insert(payload);if(r.error){setAdminFeedback('adminNewsEditStatus','error','Could not save headline.');return;}clearAdminDirty();clearNewsDraft();setAdminFeedback('adminNewsEditStatus','saved','Saved • '+adminTimeStamp());setTimeout(function(){closeNewsEditor(true);},450);await loadAdminNews();await loadHomeNews();}
 async function deleteNewsItem(id){var item=adminNewsItems.find(function(x){return Number(x.id)===Number(id);});if(!item||!confirm('Remove this '+item.category+' headline?'))return;var r=await dcSupabase.from('home_news_items').delete().eq('id',id);if(r.error){setAdminFeedback('adminNewsStatus','error','Could not remove headline.');return;}await loadAdminNews();await loadHomeNews();}
 document.addEventListener('DOMContentLoaded',function(){setTimeout(loadHomeNews,180);});
